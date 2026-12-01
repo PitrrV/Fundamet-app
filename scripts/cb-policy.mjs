@@ -85,7 +85,16 @@ export function extractLatestCpi(currencyCode, calendarEvents) {
   // konstrukty). Když zbydou jen ty, appka radši nemá číslo, než aby ho tiše domýšlela.
   const isAltMeasureOnly = (title) => /\b(trimmed|median|common)\b/i.test(title || "");
 
-  const yoyEvents = inflationEvents.filter((ev) => isYoY(ev.event_title) && isCpiTitle(ev.event_title));
+  // Národní údaje jednotlivých zemí eurozóny ("Spanish Flash CPI y/y", "German Prelim CPI y/y", …)
+  // nejsou inflace eurozóny. Živě zachyceno (27. 11. 2026): španělské flash CPI 4,1 % předběhlo
+  // eurozónové Final CPI 4,0 % a stáhlo reálný výnos EUR na -0,15 místo -0,13. Schváleno uživatelem
+  // 2026-12-01. Vyřazují se jen tituly s adjektivem země; eurozónové tituly ("CPI Flash Estimate y/y",
+  // "Final CPI y/y") zůstávají.
+  const isNationalOfEurozone = (title) =>
+    /^(german|french|italian|spanish|dutch|belgian|austrian|portuguese|irish|greek|finnish|slovak|slovenian|lithuanian|latvian|estonian|croatian|luxembourg|cypriot|maltese)\b/i.test(title || "");
+  const yoyEvents = inflationEvents.filter(
+    (ev) => isYoY(ev.event_title) && isCpiTitle(ev.event_title) && !isNationalOfEurozone(ev.event_title),
+  );
   // Schváleno uživatelem 2026-10-09 (audit CPI, bod B): u JPY je oficiální míra NÁRODNÍ Core CPI
   // (Statistics Bureau of Japan). "Tokyo Core CPI" je regionální předstihový údaj, který bývá
   // čerstvější, ale zkreslený jednorázovými efekty (září 2026: 2,7 % vs. národní 1,7 %), a

@@ -177,3 +177,21 @@ test("computeCbPolicyState: záložní CPI se použije jen na vyžádání a nep
   const gbp = computeCbPolicyState("GBP", ["CHF", "GBP"], events, { referenceCpi: RECENT });
   assert.equal(gbp.cpi, 3.1); // CPI z kalendáře zůstává
 });
+
+test("EUR: národní CPI y/y (španělské flash) nepředběhne eurozónové Final CPI y/y", () => {
+  const events = [
+    ev("EUR", "Final CPI y/y", "2026-11-18", "4.0%"),
+    ev("EUR", "Spanish Flash CPI y/y", "2026-11-27", "4.1%"),
+    ev("EUR", "German Prelim CPI y/y", "2026-11-28", "3.9%"),
+  ];
+  assert.equal(extractLatestCpi("EUR", events), 4.0);
+});
+
+test("EUR: čerstvější eurozónové CPI Flash Estimate y/y vyhraje nad Final CPI y/y", () => {
+  const events = [
+    ev("EUR", "Final CPI y/y", "2026-11-18", "4.0%"),
+    ev("EUR", "Spanish Flash CPI y/y", "2026-11-27", "4.1%"),
+    ev("EUR", "CPI Flash Estimate y/y", "2026-12-01", "3.7%"),
+  ];
+  assert.equal(extractLatestCpi("EUR", events), 3.7);
+});
