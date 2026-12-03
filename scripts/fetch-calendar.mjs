@@ -939,6 +939,10 @@ async function main() {
   let materialCurrencies = new Set();
   if (deduped.length < 20) {
     console.warn("Méně než 20 eventů celkem — pravděpodobně selhal scraping ForexFactory. Kalendář se nezapisuje, skóre/konvikce/teze se přepočítají dál.");
+    // Hlasitý výpadek (2026-12-03): GitHub annotation `::error::` se ukáže na stránce běhu v Actions
+    // (souhrn běhu), ale BEZ změny exit kódu — běh zůstává zelený (viz výše: žádné e-maily "Run failed"
+    // 96x denně) a recomputeScores() níž dál běží. Hlídá to agent `kalendar` z Fx-Analyzeru.
+    console.log(`::error title=Kalendář nelze stáhnout (Fundament)::ForexFactory vrací málo dat (událostí ${deduped.length}), calendar_events se nezapisuje; skóre se přepočítávají ze starých dat`);
   } else {
     const merged = await mergeUpsert(deduped);
     materialCurrencies = merged.materialCurrencies;
