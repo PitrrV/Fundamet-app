@@ -1,0 +1,35 @@
+name: Probe calendar sources
+
+# Jednorázový průzkum (jen ručně, READ-ONLY): které veřejné zdroje ekonomického kalendáře jsou z GitHub Actions dostupné.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Probe
+        run: |
+          probe() {
+            echo "=============== $1"
+            code=$(curl -sS -m 25 -L -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36" -H "Accept: */*" -o /tmp/o.bin -w "%{http_code} %{size_download}B %{content_type}" "$1" 2>&1 | tail -1)
+            echo "HTTP: $code"
+            head -c 700 /tmp/o.bin | tr '\n' ' ' | cut -c1-700; echo
+          }
+          probe "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+          probe "https://nfs.faireconomy.media/ff_calendar_nextweek.json"
+          probe "https://nfs.faireconomy.media/ff_calendar_thisweek.csv"
+          probe "https://www.myfxbook.com/forex-economic-calendar"
+          probe "https://www.myfxbook.com/calendar_statement.csv"
+          probe "https://api.tradingeconomics.com/calendar?c=guest:guest&f=json"
+          probe "https://www.investing.com/economic-calendar/"
+          probe "https://economic-calendar.tradingview.com/events?from=2026-11-30T00:00:00.000Z&to=2026-12-12T00:00:00.000Z&countries=US,EU,GB,JP,CH,CA,AU,NZ"
+          probe "https://www.fxstreet.com/economic-calendar"
+          probe "https://calendar-api.fxstreet.com/en/api/v1/eventDates/2026-11-30/2026-12-12"
+          probe "https://sslecal2.investing.com/?columns=exc_flags,exc_currency,exc_importance,exc_actual,exc_forecast,exc_previous&importance=2,3&calType=week"
+          probe "https://www.dailyfx.com/economic-calendar"
+          probe "https://finnhub.io/api/v1/calendar/economic?token=demo"
