@@ -1,6 +1,6 @@
 name: Probe calendar sources
 
-# Jednorázový průzkum (jen ručně, READ-ONLY): které veřejné zdroje ekonomického kalendáře jsou z GitHub Actions dostupné.
+# Jednorázový průzkum (jen ručně, READ-ONLY): obsah veřejného feedu faireconomy (JSON ForexFactory kalendáře).
 on:
   workflow_dispatch: {}
 
@@ -12,24 +12,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Probe
+      - name: Analyze feed
         run: |
-          probe() {
-            echo "=============== $1"
-            code=$(curl -sS -m 25 -L -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36" -H "Accept: */*" -o /tmp/o.bin -w "%{http_code} %{size_download}B %{content_type}" "$1" 2>&1 | tail -1)
-            echo "HTTP: $code"
-            head -c 700 /tmp/o.bin | tr '\n' ' ' | cut -c1-700; echo
-          }
-          probe "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
-          probe "https://nfs.faireconomy.media/ff_calendar_nextweek.json"
-          probe "https://nfs.faireconomy.media/ff_calendar_thisweek.csv"
-          probe "https://www.myfxbook.com/forex-economic-calendar"
-          probe "https://www.myfxbook.com/calendar_statement.csv"
-          probe "https://api.tradingeconomics.com/calendar?c=guest:guest&f=json"
-          probe "https://www.investing.com/economic-calendar/"
-          probe "https://economic-calendar.tradingview.com/events?from=2026-11-30T00:00:00.000Z&to=2026-12-12T00:00:00.000Z&countries=US,EU,GB,JP,CH,CA,AU,NZ"
-          probe "https://www.fxstreet.com/economic-calendar"
-          probe "https://calendar-api.fxstreet.com/en/api/v1/eventDates/2026-11-30/2026-12-12"
-          probe "https://sslecal2.investing.com/?columns=exc_flags,exc_currency,exc_importance,exc_actual,exc_forecast,exc_previous&importance=2,3&calType=week"
-          probe "https://www.dailyfx.com/economic-calendar"
-          probe "https://finnhub.io/api/v1/calendar/economic?token=demo"
+          curl -sS -m 25 -A "Mozilla/5.0" -o /tmp/f.json "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+          python3 - <<'PY'
+          import json, collections
+          d = json.load(open('/tmp/f.json'))
+          print("events:", len(d))
+          print("keys:", sorted({k for e in d for k in e}))
+          days = collections.Counter(e['date'][:10] for e in d)
+          print("days:", dict(sorted(days.items())))
+          print("countries:", dict(collections.Counter(e['country'] for e in d)))
+          print("impact:", dict(collections.Counter(e['impact'] for e in d)))
+          for t in ["Non-Farm Employment Change","Unemployment Rate","Federal Funds Rate","ISM Services PMI","Final Services PMI","CPI y/y","Cash Rate","Overnight Rate","Official Cash Rate","SNB Policy Rate","Main Refinancing Rate","Official Bank Rate","BOJ Policy Rate"]:
+              for e in d:
+                  if e['title']==t: print("SAMPLE", json.dumps(e, ensure_ascii=False))
+          print("with 'actual' key:", sum(1 for e in d if 'actual' in e))
+          PY
